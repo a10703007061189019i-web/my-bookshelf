@@ -1,0 +1,1321 @@
+{\rtf1\ansi\ansicpg950\cocoartf2822
+\cocoatextscaling0\cocoaplatform0{\fonttbl\f0\fswiss\fcharset0 Helvetica;}
+{\colortbl;\red255\green255\blue255;}
+{\*\expandedcolortbl;;}
+\paperw11900\paperh16840\margl1440\margr1440\vieww11520\viewh8400\viewkind0
+\pard\tx566\tx1133\tx1700\tx2267\tx2834\tx3401\tx3968\tx4535\tx5102\tx5669\tx6236\tx6803\pardirnatural\partightenfactor0
+
+\f0\fs24 \cf0 <!DOCTYPE html>\
+<html lang="zh-TW">\
+<head>\
+    <meta charset="UTF-8">\
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">\
+    <title>\uc0\u23567 \u26360 \u27331  Web App (\u38642 \u31471 \u21516 \u27493 )</title>\
+    <!-- Tailwind CSS CDN for styling -->\
+    <script src="https://cdn.tailwindcss.com"></script>\
+    <!-- React and ReactDOM CDNs -->\
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>\
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>\
+    <!-- Babel for transforming JSX in the browser -->\
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>\
+    <!-- Lucide React icons are replaced by inline SVGs or Emojis for simplicity in a single HTML file -->\
+\
+    <!-- Firebase Imports (MUST be type="module") -->\
+    <script type="module">\
+        import \{ initializeApp, setLogLevel \} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";\
+        import \{ getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged \} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";\
+        import \{ \
+            getFirestore, doc, setDoc, onSnapshot, collection, query, \
+            where, getDocs, deleteDoc, updateDoc, addDoc\
+        \} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";\
+\
+        // Expose Firebase services globally for use in the Babel script block\
+        window.FirebaseServices = \{ initializeApp, getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged, getFirestore, doc, setDoc, onSnapshot, collection, query, where, getDocs, deleteDoc, updateDoc, addDoc, setLogLevel \};\
+\
+        // Global variables provided by the Canvas environment (must be accessed via window)\
+        window.__app_id = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';\
+        window.__firebase_config = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : \{\};\
+        window.__initial_auth_token = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;\
+    </script>\
+    \
+    <style>\
+        /* Custom Scrollbar for better readability */\
+        ::-webkit-scrollbar \{ width: 8px; \}\
+        ::-webkit-scrollbar-track \{ background: transparent; \}\
+        ::-webkit-scrollbar-thumb \{ background: #d6d3d1; border-radius: 4px; \}\
+        ::-webkit-scrollbar-thumb:hover \{ background: #a8a29e; \}\
+        \
+        /* Animation utility classes */\
+        @keyframes fade-in \{\
+          from \{ opacity: 0; transform: translateY(10px); \}\
+          to \{ opacity: 1; transform: translateY(0); \}\
+        \}\
+        @keyframes slide-down \{\
+          from \{ opacity: 0; transform: translateY(-10px); \}\
+          to \{ opacity: 1; transform: translateY(0); \}\
+        \}\
+        .animate-fade-in \{ animation: fade-in 0.4s ease-out forwards; \}\
+        .animate-slide-down \{ animation: slide-down 0.3s ease-out forwards; \}\
+\
+        /* Ensure full screen height */\
+        #root \{ min-height: 100vh; \}\
+    </style>\
+</head>\
+<body class="bg-[#FDFBF7] font-sans">\
+    <div id="root"></div>\
+\
+    <script type="text/babel">\
+        const \{ useState, useEffect, useCallback, useRef \} = React;\
+        const \{ initializeApp, getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged, getFirestore, doc, setDoc, onSnapshot, collection, query, where, getDocs, deleteDoc, updateDoc, addDoc, setLogLevel \} = window.FirebaseServices || \{\};\
+\
+        // --- Firebase Core Setup and Initialization ---\
+        const appId = window.__app_id;\
+        const firebaseConfig = window.__firebase_config;\
+        const initialAuthToken = window.__initial_auth_token;\
+\
+        // Initialize Firebase services outside the component render logic\
+        let appInstance, dbInstance, authInstance;\
+        if (initializeApp) \{\
+            appInstance = initializeApp(firebaseConfig);\
+            dbInstance = getFirestore(appInstance);\
+            authInstance = getAuth(appInstance);\
+            setLogLevel('Debug');\
+        \} else \{\
+            console.error("Firebase Services not initialized.");\
+        \}\
+        \
+        // --- Icon Replacement (Replacing Lucide Icons with simple SVGs or Emojis) ---\
+        const Icon = (\{ name, size = 24, className = '', fill = 'none' \}) => \{\
+            const icons = \{\
+                Book: <svg xmlns="http://www.w3.org/2000/svg" width=\{size\} height=\{size\} viewBox="0 0 24 24" fill=\{fill\} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=\{className\}><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5zM12 5h6M12 9h6M12 13h6M12 17h6" /></svg>,\
+                Plus: <svg xmlns="http://www.w3.org/2000/svg" width=\{size\} height=\{size\} viewBox="0 0 24 24" fill=\{fill\} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=\{className\}><path d="M12 5v14M5 12h14" /></svg>,\
+                Library: <svg xmlns="http://www.w3.org/2000/svg" width=\{size\} height=\{size\} viewBox="0 0 24 24" fill=\{fill\} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=\{className\}><path d="M4 22V4c0-1.1.9-2 2-2h12a2 2 0 0 1 2 2v18M8 6h8M8 10h8M8 14h8M8 18h8M6 22h12" /></svg>,\
+                Upload: <svg xmlns="http://www.w3.org/2000/svg" width=\{size\} height=\{size\} viewBox="0 0 24 24" fill=\{fill\} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=\{className\}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" /></svg>,\
+                Star: <svg xmlns="http://www.w3.org/2000/svg" width=\{size\} height=\{size\} viewBox="0 0 24 24" fill=\{fill\} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=\{className\}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" /></svg>,\
+                X: <svg xmlns="http://www.w3.org/2000/svg" width=\{size\} height=\{size\} viewBox="0 0 24 24" fill=\{fill\} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=\{className\}><path d="M18 6L6 18M6 6l12 12" /></svg>,\
+                Save: <svg xmlns="http://www.w3.org/2000/svg" width=\{size\} height=\{size\} viewBox="0 0 24 24" fill=\{fill\} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=\{className\}><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2zM17 21v-8M7 3v7a2 2 0 0 0 2 2h7" /><path d="M17 13h5M17 17h5M17 21h5" /></svg>,\
+                Trash2: <svg xmlns="http://www.w3.org/2000/svg" width=\{size\} height=\{size\} viewBox="0 0 24 24" fill=\{fill\} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=\{className\}><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M10 11v6M14 11v6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>,\
+                FileText: <svg xmlns="http://www.w3.org/2000/svg" width=\{size\} height=\{size\} viewBox="0 0 24 24" fill=\{fill\} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=\{className\}><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7zM14 2v4a2 2 0 0 0 2 2h4M9 13h6M9 17h6M9 9h3" /></svg>,\
+                Folder: <svg xmlns="http://www.w3.org/2000/svg" width=\{size\} height=\{size\} viewBox="0 0 24 24" fill=\{fill\} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=\{className\}><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2v11z" /></svg>,\
+                FolderOpen: <svg xmlns="http://www.w3.org/2000/svg" width=\{size\} height=\{size\} viewBox="0 0 24 24" fill=\{fill\} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=\{className\}><path d="M10 20H4a2 2 0 0 1-2-2V5c0-1.1.9-2 2-2h5l2 3h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2zM12 10l-2 4h4l-2 4" /></svg>,\
+                ArrowLeft: <svg xmlns="http://www.w3.org/2000/svg" width=\{size\} height=\{size\} viewBox="0 0 24 24" fill=\{fill\} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=\{className\}><path d="M19 12H5M12 19l-7-7 7-7" /></svg>,\
+                Moon: <svg xmlns="http://www.w3.org/2000/svg" width=\{size\} height=\{size\} viewBox="0 0 24 24" fill=\{fill\} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=\{className\}><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z" /></svg>,\
+                Sun: <svg xmlns="http://www.w3.org/2000/svg" width=\{size\} height=\{size\} viewBox="0 0 24 24" fill=\{fill\} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=\{className\}><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" /></svg>,\
+                Type: <svg xmlns="http://www.w3.org/2000/svg" width=\{size\} height=\{size\} viewBox="0 0 24 24" fill=\{fill\} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=\{className\}><path d="M4 7V4h16v3M9 20h6M12 4v16" /></svg>,\
+                Minimize2: <svg xmlns="http://www.w3.org/2000/svg" width=\{size\} height=\{size\} viewBox="0 0 24 24" fill=\{fill\} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=\{className\}><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7" /></svg>,\
+                MoreVertical: <svg xmlns="http://www.w3.org/2000/svg" width=\{size\} height=\{size\} viewBox="0 0 24 24" fill=\{fill\} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=\{className\}><circle cx="12" cy="12" r="1" /><circle cx="12" cy="5" r="1" /><circle cx="12" cy="19" r="1" /></svg>,\
+                Edit: <svg xmlns="http://www.w3.org/2000/svg" width=\{size\} height=\{size\} viewBox="0 0 24 24" fill=\{fill\} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=\{className\}><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" /></svg>,\
+                Loader2: <svg xmlns="http://www.w3.org/2000/svg" width=\{size\} height=\{size\} viewBox="0 0 24 24" fill=\{fill\} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=\{className\}><path d="M21 12a9 9 0 1 1-6.219-8.56" /></svg>,\
+                Zap: <svg xmlns="http://www.w3.org/2000/svg" width=\{size\} height=\{size\} viewBox="0 0 24 24" fill=\{fill\} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=\{className\}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" /></svg>,\
+                Volume2: <svg xmlns="http://www.w3.org/2000/svg" width=\{size\} height=\{size\} viewBox="0 0 24 24" fill=\{fill\} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=\{className\}><path d="M11.5 1.5l3.5 4L22 10.5M11.5 22.5l3.5-4L22 13.5M2 12h4l4-5v14l-4-5H2z" /></svg>,\
+                Pause: <svg xmlns="http://www.w3.org/2000/svg" width=\{size\} height=\{size\} viewBox="0 0 24 24" fill=\{fill\} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=\{className\}><rect x="6" y="4" width="4" height="16" /><rect x="14" y="4" width="4" height="16" /></svg>,\
+                Play: <svg xmlns="http://www.w3.org/2000/svg" width=\{size\} height=\{size\} viewBox="0 0 24 24" fill=\{fill\} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=\{className\}><polygon points="5 3 19 12 5 21 5 3" /></svg>,\
+            \};\
+            return icons[name] || <span>?</span>;\
+        \};\
+\
+        // --- TTS Helper Functions (Need to be defined in JS scope) ---\
+        const base64ToArrayBuffer = (base64) => \{\
+            const binaryString = atob(base64);\
+            const len = binaryString.length;\
+            const bytes = new Uint8Array(len);\
+            for (let i = 0; i < len; i++) \{\
+                bytes[i] = binaryString.charCodeAt(i);\
+            \}\
+            return bytes.buffer;\
+        \};\
+\
+        const writeString = (view, offset, string) => \{\
+            for (let i = 0; i < string.length; i++) \{\
+                view.setUint8(offset + i, string.charCodeAt(i));\
+            \}\
+        \};\
+\
+        const pcmToWav = (pcm16, sampleRate) => \{\
+            const numChannels = 1;\
+            const bitsPerSample = 16;\
+            const byteRate = sampleRate * numChannels * (bitsPerSample / 8);\
+            const blockAlign = numChannels * (bitsPerSample / 8);\
+            \
+            const buffer = new ArrayBuffer(44 + pcm16.byteLength);\
+            const view = new DataView(buffer);\
+            \
+            // RIFF identifier 'RIFF'\
+            writeString(view, 0, 'RIFF');\
+            // File size (total size - 8)\
+            view.setUint32(4, 36 + pcm16.byteLength, true);\
+            // Format 'WAVE'\
+            writeString(view, 8, 'WAVE');\
+            // Sub-chunk 1 identifier 'fmt '\
+            writeString(view, 12, 'fmt ');\
+            // Sub-chunk 1 size (16 for PCM)\
+            view.setUint32(16, 16, true);\
+            // Audio format (1 for PCM)\
+            view.setUint16(20, 1, true);\
+            // Number of channels\
+            view.setUint16(22, numChannels, true);\
+            // Sample rate\
+            view.setUint32(24, sampleRate, true);\
+            // Byte rate\
+            view.setUint32(28, byteRate, true);\
+            // Block align\
+            view.setUint16(32, blockAlign, true);\
+            // Bits per sample\
+            view.setUint16(34, bitsPerSample, true);\
+            // Sub-chunk 2 identifier 'data'\
+            writeString(view, 36, 'data');\
+            // Sub-chunk 2 size (data size)\
+            view.setUint32(40, pcm16.byteLength, true);\
+            \
+            // Copy PCM data\
+            const offset = 44;\
+            for (let i = 0; i < pcm16.length; i++) \{\
+                view.setInt16(offset + i * 2, pcm16[i], true);\
+            \}\
+\
+            return new Blob([buffer], \{ type: 'audio/wav' \});\
+        \};\
+        \
+        // Firestore Path Functions\
+        const getBooksCollectionPath = (uid) => `artifacts/$\{appId\}/users/$\{uid\}/books`;\
+        const getSettingsDocPath = (uid) => `artifacts/$\{appId\}/users/$\{uid\}/settings/config`;\
+        \
+        // --- The Main React Component (App) ---\
+\
+        function App() \{\
+            // --- \uc0\u29376 \u24907 \u31649 \u29702  ---\
+            const [currentView, setCurrentView] = useState('home');\
+            \
+            // Cloud Data State\
+            const [shelves, setShelves] = useState(['\uc0\u26410 \u20998 \u39006 ']);\
+            const [books, setBooks] = useState([]);\
+            \
+            // Firebase State\
+            const [userId, setUserId] = useState(null);\
+            const [isAuthReady, setIsAuthReady] = useState(false);\
+            const [isLoading, setIsLoading] = useState(true);\
+\
+            // Form/Edit State\
+            const [newBookTitle, setNewBookTitle] = useState('');\
+            const [newBookContent, setNewBookContent] = useState('');\
+            const [targetShelf, setTargetShelf] = useState('\uc0\u26410 \u20998 \u39006 ');\
+            const [fileEncoding, setFileEncoding] = useState('UTF-8');\
+            const [newShelfName, setNewShelfName] = useState('');\
+            const [showAddShelfInput, setShowAddShelfInput] = useState(false);\
+            const [currentOpenFolder, setCurrentOpenFolder] = useState(null);\
+            const [shelfToRename, setShelfToRename] = useState(null);\
+            const [newRenameValue, setNewRenameValue] = useState('');\
+            const [selectedBook, setSelectedBook] = useState(null);\
+            const [isReadingMode, setIsReadingMode] = useState(false);\
+            const [editNote, setEditNote] = useState('');\
+            const [editRating, setEditRating] = useState(0);\
+            const [fontSize, setFontSize] = useState(18);\
+            const [isDarkMode, setIsDarkMode] = useState(true);\
+            const [isPlaying, setIsPlaying] = useState(false); // TTS Play/Pause state\
+          \
+            // --- Gemini API \uc0\u29376 \u24907  ---\
+            const [analysisResult, setAnalysisResult] = useState(null);\
+            const [isAnalyzing, setIsAnalyzing] = useState(false);\
+            const [activeTab, setActiveTab] = useState('info');\
+            const [audioUrl, setAudioUrl] = useState(null);\
+            const [isTtsLoading, setIsTtsLoading] = useState(false);\
+            const audioRef = useRef(null);\
+\
+            // Clear analysis and audio state when selecting a new book\
+            useEffect(() => \{\
+                if (selectedBook) \{\
+                    setAnalysisResult(null);\
+                    setActiveTab('info');\
+                    if (audioRef.current) \{\
+                        audioRef.current.pause();\
+                        audioRef.current.src = '';\
+                        audioRef.current = null;\
+                        setAudioUrl(null);\
+                        setIsPlaying(false);\
+                    \}\
+                \}\
+            \}, [selectedBook]);\
+\
+            // --- Effects: Authentication and Data Listener ---\
+\
+            // 1. Authentication Handling\
+            useEffect(() => \{\
+                if (!authInstance) return;\
+\
+                const signIn = async () => \{\
+                    try \{\
+                        if (initialAuthToken) \{\
+                            await signInWithCustomToken(authInstance, initialAuthToken);\
+                        \} else \{\
+                            await signInAnonymously(authInstance);\
+                        \}\
+                    \} catch (error) \{\
+                        console.error("Firebase \uc0\u35469 \u35657 \u22833 \u25943 :", error);\
+                        // Fallback: Try anonymous sign-in if custom token fails\
+                        if (initialAuthToken) \{\
+                             try \{\
+                                await signInAnonymously(authInstance);\
+                             \} catch (anonError) \{\
+                                console.error("\uc0\u21311 \u21517 \u30331 \u20837 \u20063 \u22833 \u25943 :", anonError);\
+                             \}\
+                        \}\
+                    \}\
+                \};\
+                \
+                // Auth State Listener\
+                const unsubscribe = onAuthStateChanged(authInstance, (user) => \{\
+                    if (user) \{\
+                        setUserId(user.uid);\
+                    \} else \{\
+                        setUserId(crypto.randomUUID()); \
+                    \}\
+                    setIsAuthReady(true);\
+                    setIsLoading(false);\
+                \});\
+\
+                signIn();\
+                return () => unsubscribe();\
+            \}, []);\
+\
+            // 2. Data Listener\
+            useEffect(() => \{\
+                if (!isAuthReady || !userId || !dbInstance) return;\
+\
+                // --- Listen for Settings (Shelves) ---\
+                const settingsDocRef = doc(dbInstance, getSettingsDocPath(userId));\
+                const unsubscribeSettings = onSnapshot(settingsDocRef, (docSnap) => \{\
+                    if (docSnap.exists()) \{\
+                        const data = docSnap.data();\
+                        let loadedShelves = data.shelves || ['\uc0\u26410 \u20998 \u39006 '];\
+                        if (!loadedShelves.includes('\uc0\u26410 \u20998 \u39006 ')) \{\
+                            loadedShelves = ['\uc0\u26410 \u20998 \u39006 ', ...loadedShelves];\
+                        \}\
+                        setShelves(loadedShelves);\
+                    \} else \{\
+                        setDoc(settingsDocRef, \{ shelves: ['\uc0\u26410 \u20998 \u39006 '] \}, \{ merge: true \}).catch(e => console.error("\u23531 \u20837 \u38928 \u35373 \u26360 \u23652 \u22846 \u37679 \u35492 :", e));\
+                        setShelves(['\uc0\u26410 \u20998 \u39006 ']);\
+                    \}\
+                \}, (error) => \{\
+                    console.error("\uc0\u30435 \u32893 \u35373 \u23450 \u36039 \u26009 \u37679 \u35492 :", error);\
+                \});\
+                \
+                // --- Listen for Books (Book List) ---\
+                const booksCollectionRef = collection(dbInstance, getBooksCollectionPath(userId));\
+                const q = query(booksCollectionRef);\
+\
+                const unsubscribeBooks = onSnapshot(q, (snapshot) => \{\
+                    const booksData = snapshot.docs.map(doc => (\{\
+                        id: doc.id,\
+                        ...doc.data()\
+                    \}));\
+                    setBooks(booksData);\
+                \}, (error) => \{\
+                    console.error("\uc0\u30435 \u32893 \u26360 \u31821 \u36039 \u26009 \u37679 \u35492 :", error);\
+                \});\
+\
+                return () => \{\
+                    unsubscribeSettings();\
+                    unsubscribeBooks();\
+                \};\
+            \}, [isAuthReady, userId]);\
+\
+            // --- Gemini API Functions ---\
+            const API_KEY = ""; // Provided by Canvas environment\
+            const ANALYZE_MODEL = 'gemini-2.5-flash-preview-09-2025';\
+            const TTS_MODEL = 'gemini-2.5-flash-preview-tts';\
+\
+            const handleAnalyzeContent = async () => \{\
+                if (!selectedBook) return;\
+                setIsAnalyzing(true);\
+                setAnalysisResult(null);\
+\
+                const textToAnalyze = selectedBook.content.substring(0, 2000);\
+\
+                const systemPrompt = "\uc0\u24744 \u26159 \u19968 \u20301 \u23560 \u26989 \u30340 \u20839 \u23481 \u20998 \u26512 \u24107 \u12290 \u35531 \u26681 \u25818 \u25552 \u20379 \u30340 \u25991 \u26412 \u65292 \u29983 \u25104 \u19968 \u20221 \u31777 \u28500 \u30340 \u25688 \u35201 \u65292 \u20006 \u25552 \u21462 \u20986  5 \u21040  10 \u20491 \u26680 \u24515 \u38364 \u37749 \u35422 \u24409 \u12290 \u35531 \u20351 \u29992 \u32321 \u39636 \u20013 \u25991 \u65288 \u21488 \u28771 \u65289 \u12290 ";\
+                const userQuery = `\uc0\u35531 \u20998 \u26512 \u20197 \u19979 \u26360 \u31821 \u20839 \u23481 \u30340 \u29255 \u27573 \u20006 \u25552 \u20379 \u25688 \u35201 \u21644 \u38364 \u37749 \u35422 \u65306 \\n\\n"$\{textToAnalyze\}"`;\
+                \
+                const payload = \{\
+                    contents: [\{ parts: [\{ text: userQuery \}] \}],\
+                    systemInstruction: \{ parts: [\{ text: systemPrompt \}] \},\
+                    generationConfig: \{\
+                        responseMimeType: "application/json",\
+                        responseSchema: \{\
+                            type: "OBJECT",\
+                            properties: \{\
+                                "summary": \{ "type": "STRING", "description": "\uc0\u23565 \u25991 \u26412 \u30340 \u31777 \u30701 \u25688 \u35201 \u65292 \u32004 100\u23383 \u12290 " \},\
+                                "keyTerms": \{ \
+                                    "type": "ARRAY", \
+                                    "description": "5\uc0\u21040 10\u20491 \u25991 \u26412 \u20013 \u30340 \u38364 \u37749 \u35422 \u24409 \u25110 \u20154 \u21517 \u12289 \u23560 \u26377 \u21517 \u35422 \u12290 ",\
+                                    "items": \{ "type": "STRING" \}\
+                                \}\
+                            \},\
+                            "propertyOrdering": ["summary", "keyTerms"]\
+                        \}\
+                    \}\
+                \};\
+                \
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/$\{ANALYZE_MODEL\}:generateContent?key=$\{API_KEY\}`;\
+                \
+                let result = null;\
+                let retries = 0;\
+                const maxRetries = 5;\
+\
+                while (retries < maxRetries) \{\
+                    try \{\
+                        const response = await fetch(apiUrl, \{\
+                            method: 'POST',\
+                            headers: \{ 'Content-Type': 'application/json' \},\
+                            body: JSON.stringify(payload)\
+                        \});\
+\
+                        if (!response.ok) \{\
+                            if (response.status === 429) \{\
+                                const delay = Math.pow(2, retries) * 1000 + Math.random() * 1000;\
+                                retries++;\
+                                await new Promise(resolve => setTimeout(resolve, delay));\
+                                continue;\
+                            \}\
+                            throw new Error(`HTTP \uc0\u37679 \u35492 ! \u29376 \u24907 : $\{response.status\}`);\
+                        \}\
+\
+                        const apiResult = await response.json();\
+                        const jsonText = apiResult?.candidates?.[0]?.content?.parts?.[0]?.text;\
+                        \
+                        if (jsonText) \{\
+                            result = JSON.parse(jsonText);\
+                            setAnalysisResult(result);\
+                            break;\
+                        \} else \{\
+                            throw new Error("API \uc0\u22238 \u25033 \u20013 \u32570 \u23569  JSON \u20839 \u23481 \u12290 ");\
+                        \}\
+                    \} catch (error) \{\
+                        console.error("\uc0\u20839 \u23481 \u20998 \u26512 \u22833 \u25943 :", error);\
+                        if (retries === maxRetries - 1) \{\
+                            // Use window.alert as a fallback for modal, since we are in a single HTML file environment\
+                            window.alert('\uc0\u20839 \u23481 \u20998 \u26512 \u22833 \u25943 \u65292 \u35531 \u31245 \u24460 \u20877 \u35430 \u12290 '); \
+                        \}\
+                        const delay = Math.pow(2, retries) * 1000 + Math.random() * 1000;\
+                        retries++;\
+                        await new Promise(resolve => setTimeout(resolve, delay));\
+                    \}\
+                \}\
+                setIsAnalyzing(false);\
+            \};\
+\
+            const handleTextToSpeech = async () => \{\
+                if (!selectedBook) return;\
+                \
+                if (audioRef.current && audioUrl) \{\
+                    // If audio exists, toggle play/pause\
+                    if (isPlaying) \{\
+                        audioRef.current.pause();\
+                    \} else \{\
+                        audioRef.current.play();\
+                    \}\
+                    return;\
+                \}\
+\
+                setIsTtsLoading(true);\
+\
+                const textToSpeak = selectedBook.content.substring(0, 1000);\
+                const speakerPrompt = `\uc0\u29992 \u36629 \u39686 \u12289 \u28165 \u26224 \u30340 \u32882 \u38899 \u26391 \u35712 \u20197 \u19979 \u32321 \u39636 \u20013 \u25991 \u20839 \u23481 \u65306 $\{textToSpeak\}`;\
+\
+                const payload = \{\
+                    contents: [\{ parts: [\{ text: speakerPrompt \}] \}],\
+                    generationConfig: \{\
+                        responseModalities: ["AUDIO"],\
+                        speechConfig: \{\
+                            multiSpeakerVoiceConfig: \{\
+                                speakerVoiceConfigs: [\
+                                    \{ speaker: "Speaker1", voiceConfig: \{ prebuiltVoiceConfig: \{ voiceName: "Puck" \} \} \}\
+                                ]\
+                            \}\
+                        \}\
+                    \}\
+                \};\
+\
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/$\{TTS_MODEL\}:generateContent?key=$\{API_KEY\}`;\
+                \
+                let retries = 0;\
+                const maxRetries = 5;\
+\
+                while (retries < maxRetries) \{\
+                    try \{\
+                        const response = await fetch(apiUrl, \{\
+                            method: 'POST',\
+                            headers: \{ 'Content-Type': 'application/json' \},\
+                            body: JSON.stringify(payload)\
+                        \});\
+\
+                        if (!response.ok) \{\
+                            if (response.status === 429) \{\
+                                const delay = Math.pow(2, retries) * 1000 + Math.random() * 1000;\
+                                retries++;\
+                                await new Promise(resolve => setTimeout(resolve, delay));\
+                                continue;\
+                            \}\
+                            throw new Error(`HTTP \uc0\u37679 \u35492 ! \u29376 \u24907 : $\{response.status\}`);\
+                        \}\
+\
+                        const apiResult = await response.json();\
+                        const part = apiResult?.candidates?.[0]?.content?.parts?.[0];\
+                        const audioData = part?.inlineData?.data;\
+                        const mimeType = part?.inlineData?.mimeType;\
+\
+                        if (audioData && mimeType && mimeType.startsWith("audio/")) \{\
+                            const sampleRateMatch = mimeType.match(/rate=(\\d+)/);\
+                            const sampleRate = sampleRateMatch ? parseInt(sampleRateMatch[1], 10) : 16000;\
+                            \
+                            const pcmData = base64ToArrayBuffer(audioData);\
+                            const pcm16 = new Int16Array(pcmData);\
+                            const wavBlob = pcmToWav(pcm16, sampleRate);\
+                            const newAudioUrl = URL.createObjectURL(wavBlob);\
+                            \
+                            setAudioUrl(newAudioUrl);\
+                            \
+                            audioRef.current = new Audio(newAudioUrl);\
+                            audioRef.current.onplay = () => setIsPlaying(true);\
+                            audioRef.current.onpause = () => setIsPlaying(false);\
+                            audioRef.current.onended = () => \{\
+                                setIsPlaying(false);\
+                                URL.revokeObjectURL(newAudioUrl);\
+                                setAudioUrl(null);\
+                            \};\
+                            audioRef.current.play().catch(e => console.error("\uc0\u25773 \u25918 \u38899 \u35338 \u22833 \u25943 :", e));\
+\
+                            break;\
+                        \} else \{\
+                            throw new Error("API \uc0\u22238 \u25033 \u20013 \u32570 \u23569 \u38899 \u35338 \u20839 \u23481 \u12290 ");\
+                        \}\
+\
+                    \} catch (error) \{\
+                        console.error("\uc0\u35486 \u38899 \u29983 \u25104 \u22833 \u25943 :", error);\
+                        if (retries === maxRetries - 1) \{\
+                            window.alert('\uc0\u35486 \u38899 \u29983 \u25104 \u22833 \u25943 \u65292 \u35531 \u27298 \u26597 \u20839 \u23481 \u25110 \u31245 \u24460 \u20877 \u35430 \u12290 ');\
+                        \}\
+                        const delay = Math.pow(2, retries) * 1000 + Math.random() * 1000;\
+                        retries++;\
+                        await new Promise(resolve => setTimeout(resolve, delay));\
+                    \}\
+                \}\
+                setIsTtsLoading(false);\
+            \};\
+\
+\
+            // --- Cloud Operation Handlers ---\
+            const handleFileChange = (e) => \{\
+                const file = e.target.files[0];\
+                if (!file) return;\
+                if (file.type !== 'text/plain' && !file.name.endsWith('.txt')) \{\
+                    window.alert('\uc0\u30446 \u21069 \u20677 \u25903 \u25588  .txt \u25991 \u23383 \u27284 \u21908 \u65281 ');\
+                    return;\
+                \}\
+                const reader = new FileReader();\
+                reader.onload = (e) => \{\
+                    setNewBookContent(e.target.result);\
+                    setNewBookTitle(file.name.replace('.txt', ''));\
+                    window.alert(`\uc0\u27284 \u26696 \u24050 \u20351 \u29992  $\{fileEncoding\} \u32232 \u30908 \u25104 \u21151 \u35712 \u21462 \u65281 `);\
+                \};\
+                reader.onerror = (error) => \{\
+                    console.error("FileReader Error:", error);\
+                    window.alert(`\uc0\u35712 \u21462 \u27284 \u26696 \u26178 \u30332 \u29983 \u37679 \u35492 \u12290 \u35531 \u30906 \u35469 \u24744 \u30340 \u27284 \u26696 \u26159 \u26377 \u25928 \u30340 \u25991 \u23383 \u27284 \u12290 `);\
+                \};\
+\
+                try \{\
+                    reader.readAsText(file, fileEncoding);\
+                \} catch (error) \{\
+                    console.error("Encoding error, falling back to default:", error);\
+                    window.alert(`\uc0\u28961 \u27861 \u20351 \u29992  $\{fileEncoding\} \u32232 \u30908 \u65292 \u22039 \u35430 \u20351 \u29992 \u28687 \u35261 \u22120 \u38928 \u35373 \u32232 \u30908 \u35712 \u21462 \u12290 `);\
+                    reader.readAsText(file);\
+                \}\
+            \};\
+\
+            const handleAddBook = async () => \{\
+                if (!newBookTitle || !newBookContent || !userId || !dbInstance) \{\
+                    window.alert('\uc0\u35531 \u20808 \u36664 \u20837 \u27161 \u38988 \u20006 \u21295 \u20837 \u20839 \u23481 \u65292 \u25110 \u31561 \u24453 \u38642 \u31471 \u26381 \u21209 \u28310 \u20633 \u23436 \u25104 ');\
+                    return;\
+                \}\
+\
+                const newBook = \{\
+                    title: newBookTitle,\
+                    content: newBookContent,\
+                    shelf: targetShelf,\
+                    rating: 0,\
+                    note: '',\
+                    addedDate: new Date().toLocaleDateString('zh-TW')\
+                \};\
+\
+                try \{\
+                    setIsLoading(true);\
+                    await addDoc(collection(dbInstance, getBooksCollectionPath(userId)), newBook);\
+                    \
+                    setNewBookTitle('');\
+                    setNewBookContent('');\
+                    window.alert('\uc0\u26360 \u31821 \u24050 \u25104 \u21151 \u19978 \u20659 \u38642 \u31471 \u20006 \u21152 \u20837 \u26360 \u27331 \u65281 ');\
+                \} catch (e) \{\
+                    console.error("\uc0\u26032 \u22686 \u26360 \u31821 \u22833 \u25943 : ", e);\
+                    window.alert('\uc0\u26032 \u22686 \u26360 \u31821 \u22833 \u25943 \u65292 \u35531 \u27298 \u26597 \u32178 \u36335 \u36899 \u32218 \u12290 ');\
+                \} finally \{\
+                    setIsLoading(false);\
+                \}\
+            \};\
+\
+            const handleAddShelf = async () => \{\
+                if (!newShelfName.trim() || !userId || !dbInstance) return;\
+                const shelfName = newShelfName.trim();\
+                if (shelves.includes(shelfName)) \{\
+                    window.alert('\uc0\u35442 \u36039 \u26009 \u22846 \u21517 \u31281 \u24050 \u23384 \u22312 ');\
+                    return;\
+                \}\
+                \
+                try \{\
+                    setIsLoading(true);\
+                    const newShelvesList = [...shelves, shelfName];\
+                    await setDoc(doc(dbInstance, getSettingsDocPath(userId)), \{ shelves: newShelvesList \});\
+                    setNewShelfName('');\
+                    setShowAddShelfInput(false);\
+                \} catch (e) \{\
+                    console.error("\uc0\u26032 \u22686 \u26360 \u23652 \u22846 \u22833 \u25943 : ", e);\
+                    window.alert('\uc0\u26032 \u22686 \u26360 \u23652 \u22846 \u22833 \u25943 \u12290 ');\
+                \} finally \{\
+                    setIsLoading(false);\
+                \}\
+            \};\
+            \
+            const handleRenameShelf = async () => \{\
+                if (!newRenameValue.trim() || newRenameValue.trim() === shelfToRename || !userId || !dbInstance) return;\
+                const newName = newRenameValue.trim();\
+                if (shelves.includes(newName)) \{ window.alert('\uc0\u35442 \u36039 \u26009 \u22846 \u21517 \u31281 \u24050 \u23384 \u22312 \u65292 \u35531 \u20351 \u29992 \u20854 \u20182 \u21517 \u31281 \u12290 '); return; \}\
+\
+                try \{\
+                    setIsLoading(true);\
+                    // 1. Update all related book shelf names\
+                    const q = query(collection(dbInstance, getBooksCollectionPath(userId)), where('shelf', '==', shelfToRename));\
+                    const querySnapshot = await getDocs(q);\
+                    const batchUpdates = [];\
+\
+                    querySnapshot.forEach((document) => \{\
+                         batchUpdates.push(updateDoc(doc(dbInstance, getBooksCollectionPath(userId), document.id), \{ shelf: newName \}));\
+                    \});\
+                    await Promise.all(batchUpdates);\
+\
+                    // 2. Update shelf list\
+                    const newShelvesList = shelves.map(shelf => shelf === shelfToRename ? newName : shelf);\
+                    await setDoc(doc(dbInstance, getSettingsDocPath(userId)), \{ shelves: newShelvesList \});\
+\
+                    setShelfToRename(null);\
+                    setNewRenameValue('');\
+                    window.alert(`\uc0\u36039 \u26009 \u22846 \u21517 \u31281 \u24050 \u25104 \u21151 \u26356 \u25913 \u28858  "$\{newName\}"\u65292 \u26360 \u31821 \u24050 \u21516 \u27493 \u26356 \u26032 \u12290 `);\
+                \} catch (e) \{ \
+                    console.error("\uc0\u37325 \u26032 \u21629 \u21517 \u26360 \u23652 \u22846 \u22833 \u25943 : ", e);\
+                    window.alert('\uc0\u37325 \u26032 \u21629 \u21517 \u26360 \u23652 \u22846 \u22833 \u25943 \u65292 \u35531 \u31245 \u24460 \u20877 \u35430 \u12290 ');\
+                \} finally \{\
+                    setIsLoading(false);\
+                \}\
+            \};\
+\
+            const handleDeleteShelf = async (shelfName) => \{\
+                if (shelfName === '\uc0\u26410 \u20998 \u39006 ' || !userId || !dbInstance) \{\
+                    window.alert('\uc0\u12300 \u26410 \u20998 \u39006 \u12301 \u26159 \u31995 \u32113 \u38928 \u35373 \u36039 \u26009 \u22846 \u65292 \u28961 \u27861 \u21034 \u38500 \u12290 ');\
+                    return;\
+                \}\
+\
+                if (window.confirm(`\uc0\u30906 \u23450 \u35201 \u21034 \u38500 \u36039 \u26009 \u22846 \u12300 $\{shelfName\}\u12301 \u21966 \u65311 \u27492 \u36039 \u26009 \u22846 \u20013 \u30340 \u25152 \u26377 \u26360 \u31821 \u23559 \u26371 \u34987 \u31227 \u21040 \u12300 \u26410 \u20998 \u39006 \u12301 \u36039 \u26009 \u22846 \u12290 `)) \{\
+                    try \{\
+                        setIsLoading(true);\
+                        // 1. Move all books in that folder to '\uc0\u26410 \u20998 \u39006 '\
+                        const q = query(collection(dbInstance, getBooksCollectionPath(userId)), where('shelf', '==', shelfName));\
+                        const querySnapshot = await getDocs(q);\
+                        const batchUpdates = [];\
+                        querySnapshot.forEach((document) => \{\
+                             batchUpdates.push(updateDoc(doc(dbInstance, getBooksCollectionPath(userId), document.id), \{ shelf: '\uc0\u26410 \u20998 \u39006 ' \}));\
+                        \});\
+                        await Promise.all(batchUpdates);\
+\
+                        // 2. Delete the shelf (Update settings document)\
+                        const newShelvesList = shelves.filter(shelf => shelf !== shelfName);\
+                        await setDoc(doc(dbInstance, getSettingsDocPath(userId)), \{ shelves: newShelvesList \});\
+                        \
+                        if (currentOpenFolder === shelfName) \{\
+                            setCurrentOpenFolder(null);\
+                        \}\
+                        window.alert(`\uc0\u36039 \u26009 \u22846 \u12300 $\{shelfName\}\u12301 \u24050 \u21034 \u38500 \u65292 \u30456 \u38364 \u26360 \u31821 \u24050 \u31227 \u33267 \u12300 \u26410 \u20998 \u39006 \u12301 \u20006 \u21516 \u27493 \u33267 \u38642 \u31471 \u12290 `);\
+                    \} catch (e) \{\
+                        console.error("\uc0\u21034 \u38500 \u26360 \u23652 \u22846 \u22833 \u25943 : ", e);\
+                        window.alert('\uc0\u21034 \u38500 \u26360 \u23652 \u22846 \u22833 \u25943 \u65292 \u35531 \u31245 \u24460 \u20877 \u35430 \u12290 ');\
+                    \} finally \{\
+                        setIsLoading(false);\
+                    \}\
+                \}\
+            \};\
+\
+            const handleDeleteBook = async (bookId) => \{\
+                if (!userId || !dbInstance) return;\
+                if (window.confirm('\uc0\u30906 \u23450 \u35201 \u24478 \u38642 \u31471 \u21034 \u38500 \u36889 \u26412 \u26360 \u21966 \u65311 ')) \{\
+                    try \{\
+                        setIsLoading(true);\
+                        await deleteDoc(doc(dbInstance, getBooksCollectionPath(userId), bookId));\
+                        setSelectedBook(null);\
+                        setIsReadingMode(false);\
+                        window.alert('\uc0\u26360 \u31821 \u24050 \u25104 \u21151 \u24478 \u38642 \u31471 \u21034 \u38500 \u12290 ');\
+                    \} catch (e) \{\
+                        console.error("\uc0\u21034 \u38500 \u26360 \u31821 \u22833 \u25943 : ", e);\
+                        window.alert('\uc0\u21034 \u38500 \u26360 \u31821 \u22833 \u25943 \u65292 \u35531 \u27298 \u26597 \u32178 \u36335 \u36899 \u32218 \u12290 ');\
+                    \} finally \{\
+                        setIsLoading(false);\
+                    \}\
+                \}\
+            \};\
+\
+            const handleSaveBookDetails = async () => \{\
+                if (!selectedBook || !userId || !dbInstance) return;\
+                const bookRef = doc(dbInstance, getBooksCollectionPath(userId), selectedBook.id);\
+                try \{\
+                    setIsLoading(true);\
+                    await updateDoc(bookRef, \{ note: editNote, rating: editRating \});\
+                    if (!isReadingMode) setSelectedBook(null);\
+                    window.alert("\uc0\u31558 \u35352 \u33287 \u35413 \u20998 \u24050 \u20786 \u23384 \u20006 \u21516 \u27493 \u33267 \u38642 \u31471 \u12290 ");\
+                \} catch (e) \{\
+                    console.error("\uc0\u20786 \u23384 \u31558 \u35352 \u22833 \u25943 : ", e);\
+                    window.alert('\uc0\u20786 \u23384 \u22833 \u25943 \u65292 \u35531 \u27298 \u26597 \u32178 \u36335 \u36899 \u32218 \u12290 ');\
+                \} finally \{\
+                    setIsLoading(false);\
+                \}\
+            \};\
+\
+\
+            // --- Components ---\
+            const StarRating = (\{ rating, setRating, interactive = false \}) => (\
+                <div className="flex space-x-1">\
+                    \{[1, 2, 3, 4, 5].map((star) => (\
+                        <Icon\
+                            key=\{star\}\
+                            name="Star"\
+                            size=\{interactive ? 24 : 16\}\
+                            fill=\{star <= rating ? 'currentColor' : 'none'\}\
+                            className=\{`$\{\
+                                star <= rating ? 'text-yellow-400' : 'text-gray-300'\
+                            \} $\{interactive ? 'cursor-pointer hover:scale-110 transition-transform' : ''\}`\}\
+                            onClick=\{() => interactive && setRating(star)\}\
+                        />\
+                    ))\}\
+                </div>\
+            );\
+\
+            const RenameModal = () => \{\
+                if (!shelfToRename) return null;\
+\
+                return (\
+                    <div className="fixed inset-0 bg-black/40 z-[60] flex items-center justify-center p-4">\
+                        <div className="bg-white rounded-xl p-6 shadow-2xl w-full max-w-sm space-y-4">\
+                            <h3 className="text-lg font-bold text-stone-800 flex items-center gap-2">\
+                                <Icon name="Edit" size=\{20\} className="text-amber-600" /> \uc0\u37325 \u26032 \u21629 \u21517 \u36039 \u26009 \u22846 \
+                            </h3>\
+                            <p className="text-sm text-stone-500">\
+                                \uc0\u27491 \u22312 \u20462 \u25913 \u65306 <span className="font-medium text-amber-700">\{shelfToRename\}</span>\
+                            </p>\
+                            <input \
+                                type="text" \
+                                value=\{newRenameValue\}\
+                                onChange=\{(e) => setNewRenameValue(e.target.value)\}\
+                                placeholder="\uc0\u36664 \u20837 \u26032 \u30340 \u36039 \u26009 \u22846 \u21517 \u31281 ..."\
+                                className="w-full p-3 border border-stone-200 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none"\
+                                onKeyDown=\{(e) => e.key === 'Enter' && handleRenameShelf()\}\
+                            />\
+                            <div className="flex justify-end gap-3 pt-2">\
+                                <button\
+                                    onClick=\{() => setShelfToRename(null)\}\
+                                    className="px-4 py-2 text-stone-600 border border-stone-300 rounded-lg hover:bg-stone-50 transition-colors"\
+                                >\
+                                    \uc0\u21462 \u28040 \
+                                </button>\
+                                <button\
+                                    onClick=\{handleRenameShelf\}\
+                                    disabled=\{!newRenameValue.trim()\}\
+                                    className="px-4 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700 disabled:opacity-50 transition-colors"\
+                                >\
+                                    \uc0\u30906 \u35469 \u20462 \u25913 \
+                                </button>\
+                            </div>\
+                        </div>\
+                    </div>\
+                );\
+            \};\
+            \
+            const ShelfActions = (\{ shelfName, isDefault, onRename, onDelete \}) => \{\
+                const [isOpen, setIsOpen] = useState(false);\
+\
+                useEffect(() => \{\
+                    const handler = (e) => \{\
+                        if (isOpen && !e.target.closest('.shelf-menu-trigger')) \{\
+                            setIsOpen(false);\
+                        \}\
+                    \};\
+                    document.addEventListener('mousedown', handler);\
+                    return () => document.removeEventListener('mousedown', handler);\
+                \}, [isOpen]);\
+\
+                return (\
+                    <div className="relative inline-block text-left shelf-menu-trigger z-20">\
+                        <div>\
+                            <button\
+                                type="button"\
+                                onClick=\{(e) => \{\
+                                    e.stopPropagation();\
+                                    setIsOpen(!isOpen);\
+                                \}\}\
+                                className="p-1 rounded-full text-stone-600 hover:bg-amber-200 transition-colors"\
+                                aria-expanded=\{isOpen\}\
+                            >\
+                                <Icon name="MoreVertical" size=\{20\} />\
+                            </button>\
+                        </div>\
+\
+                        \{isOpen && (\
+                            <div\
+                                className="absolute right-0 mt-2 w-48 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 divide-y divide-stone-100 focus:outline-none z-30"\
+                            >\
+                                <div className="py-1">\
+                                    <button\
+                                        onClick=\{(e) => \{\
+                                            e.stopPropagation();\
+                                            onRename(shelfName);\
+                                            setIsOpen(false);\
+                                        \}\}\
+                                        className="flex items-center w-full px-4 py-2 text-sm text-stone-700 hover:bg-stone-100"\
+                                    >\
+                                        <Icon name="Edit" size=\{16\} className="mr-3" /> \uc0\u37325 \u26032 \u21629 \u21517 \
+                                    </button>\
+                                    <button\
+                                        onClick=\{(e) => \{\
+                                            e.stopPropagation();\
+                                            onDelete(shelfName);\
+                                            setIsOpen(false);\
+                                        \}\}\
+                                        disabled=\{isDefault\}\
+                                        className=\{`flex items-center w-full px-4 py-2 text-sm $\{isDefault ? 'text-stone-400 cursor-not-allowed' : 'text-red-600 hover:bg-red-50'\}`\}\
+                                        title=\{isDefault ? '\uc0\u12300 \u26410 \u20998 \u39006 \u12301 \u28961 \u27861 \u21034 \u38500 ' : '\u21034 \u38500 \u36039 \u26009 \u22846 '\}\
+                                    >\
+                                        <Icon name="Trash2" size=\{16\} className="mr-3" /> \uc0\u21034 \u38500 \u36039 \u26009 \u22846 \
+                                    </button>\
+                                </div>\
+                            </div>\
+                        )\}\
+                    </div>\
+                );\
+            \};\
+\
+            const HomeView = () => (\
+                <div className="max-w-2xl mx-auto space-y-8 animate-fade-in px-4">\
+                    <div className="text-center space-y-4 pt-8">\
+                        <h1 className="text-4xl font-bold text-amber-900 flex items-center justify-center gap-3">\
+                            <Icon name="Book" size=\{40\} /> \uc0\u23567 \u26360 \u27331  (\u38642 \u31471 \u29256 )\
+                        </h1>\
+                        <p className="text-stone-600">\uc0\u24744 \u30340 \u36039 \u26009 \u24050 \u21855 \u29992 \u38642 \u31471 \u21516 \u27493  (\{userId ? '\u24050 \u36899 \u32218 ' : '\u36899 \u32218 \u20013 ...'\})</p>\
+                        <button \
+                            onClick=\{() => setCurrentView('bookshelf')\}\
+                            className="bg-amber-700 text-white px-8 py-3 rounded-full hover:bg-amber-800 transition-all shadow-lg hover:shadow-xl flex items-center gap-2 mx-auto font-medium"\
+                        >\
+                            <Icon name="Library" size=\{20\} /> \uc0\u36914 \u20837 \u25105 \u30340 \u26360 \u27331 \
+                        </button>\
+                    </div>\
+\
+                    <div className="bg-white rounded-2xl shadow-xl border border-stone-100 overflow-hidden p-8">\
+                        <h2 className="text-xl font-bold text-stone-800 mb-6 flex items-center gap-2">\
+                            <Icon name="Upload" size=\{20\} className="text-amber-600" /> \uc0\u19978 \u20659 \u26412 \u22320 \u27284 \u26696  (.txt)\
+                        </h2>\
+                        \
+                        <div className="space-y-6">\
+                            <div className="border-2 border-dashed border-stone-300 rounded-xl p-8 text-center hover:border-amber-400 hover:bg-amber-50 transition-all cursor-pointer relative group">\
+                                <input \
+                                    type="file" \
+                                    accept=".txt"\
+                                    onChange=\{handleFileChange\}\
+                                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" \
+                                />\
+                                <div className="flex flex-col items-center text-stone-500 group-hover:text-amber-700 transition-colors">\
+                                    <Icon name="FileText" size=\{48\} className="mb-2" />\
+                                    <span className="font-medium">\uc0\u40670 \u25802 \u25110 \u25302 \u26355  .txt \u27284 \u26696 \u33267 \u27492 </span>\
+                                    <span className="text-xs mt-1 text-stone-400">\uc0\u30446 \u21069 \u32232 \u30908 \u65306 \{fileEncoding\}</span>\
+                                </div>\
+                            </div>\
+\
+                            <div>\
+                                <label className="block text-sm font-medium text-stone-600 mb-1 flex items-center gap-1">\
+                                    <Icon name="Type" size=\{14\} /> \uc0\u27284 \u26696 \u32232 \u30908  (\u33509 \u20986 \u29694 \u20098 \u30908 \u35531 \u20999 \u25563 )\
+                                </label>\
+                                <select \
+                                    value=\{fileEncoding\}\
+                                    onChange=\{(e) => setFileEncoding(e.target.value)\}\
+                                    className="w-full p-3 border border-stone-200 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none bg-white"\
+                                >\
+                                    <option value="UTF-8">UTF-8 (\uc0\u20027 \u27969 \u32232 \u30908 /\u25512 \u34214 )</option>\
+                                    <option value="Big5">Big5 (\uc0\u32321 \u39636 \u20013 \u25991 \u24120 \u29992 )</option>\
+                                    <option value="GBK">GBK (\uc0\u31777 \u39636 \u20013 \u25991 \u24120 \u29992 )</option>\
+                                    <option value="ISO-8859-1">ISO-8859-1 (\uc0\u35199 \u26041 \u35486 \u31995 /\u20854 \u20182 )</option>\
+                                </select>\
+                                <p className="text-xs text-stone-400 mt-1">\
+                                    \uc0\u33509 \u27284 \u26696 \u20839 \u23481 \u39023 \u31034 \u20098 \u30908 \u65292 \u35531 \u20999 \u25563 \u32232 \u30908 \u24460 \u20877 \u37325 \u26032 \u19978 \u20659 \u19968 \u27425 \u27284 \u26696 \u12290 \
+                                </p>\
+                            </div>\
+                        </div>\
+\
+                        <div className="mt-6 space-y-4 pt-6 border-t border-stone-100">\
+                            <div>\
+                                <label className="block text-sm font-medium text-stone-600 mb-1">\uc0\u26360 \u31821 \u27161 \u38988 </label>\
+                                <input \
+                                    type="text" \
+                                    value=\{newBookTitle\}\
+                                    onChange=\{(e) => setNewBookTitle(e.target.value)\}\
+                                    className="w-full p-3 border border-stone-200 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none"\
+                                    placeholder="\uc0\u36664 \u20837 \u26360 \u21517 ..."\
+                                />\
+                            </div>\
+\
+                            <div>\
+                                <label className="block text-sm font-medium text-stone-600 mb-1">\uc0\u23384 \u20837 \u36039 \u26009 \u22846 </label>\
+                                <select \
+                                    value=\{targetShelf\}\
+                                    onChange=\{(e) => setTargetShelf(e.target.value)\}\
+                                    className="w-full p-3 border border-stone-200 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none bg-white"\
+                                >\
+                                    \{shelves.map(shelf => (\
+                                        <option key=\{shelf\} value=\{shelf\}>\{shelf\}</option>\
+                                    ))\}\
+                                </select>\
+                            </div>\
+\
+                            <button \
+                                onClick=\{handleAddBook\}\
+                                disabled=\{!newBookTitle || !newBookContent || isLoading\}\
+                                className="w-full bg-stone-800 text-white py-3 rounded-lg hover:bg-stone-900 transition-colors font-medium mt-2 disabled:opacity-50 shadow-md flex items-center justify-center gap-2"\
+                            >\
+                                \{isLoading ? <Icon name="Loader2" size=\{20\} className="animate-spin" /> : <Icon name="Book" size=\{20\}/>\}\
+                                \{isLoading ? '\uc0\u21516 \u27493 \u20013 ...' : '\u21152 \u20837 \u26360 \u27331 \u20006 \u19978 \u20659 \u38642 \u31471 '\}\
+                            </button>\
+                        </div>\
+                    </div>\
+                </div>\
+            );\
+\
+            const BookshelfView = () => \{\
+                if (isLoading) \{\
+                    return (\
+                        <div className="flex flex-col items-center justify-center py-20 text-stone-500">\
+                            <Icon name="Loader2" size=\{48\} className="animate-spin mb-4 text-amber-600" />\
+                            <p className="text-xl font-medium">\uc0\u24478 \u38642 \u31471 \u21516 \u27493 \u36039 \u26009 \u20013 ...</p>\
+                            <p className="text-sm mt-1">\uc0\u24744 \u30340 \u20351 \u29992 \u32773  ID: \{userId\}</p>\
+                        </div>\
+                    );\
+                \}\
+                \
+                if (currentOpenFolder) \{\
+                    const folderBooks = books.filter(b => b.shelf === currentOpenFolder);\
+                    \
+                    return (\
+                        <div className="animate-fade-in pb-20 px-4 max-w-6xl mx-auto">\
+                            <div className="flex items-center gap-4 mb-6 border-b border-stone-200 pb-4">\
+                                <button \
+                                    onClick=\{() => setCurrentOpenFolder(null)\}\
+                                    className="p-2 hover:bg-stone-100 rounded-full transition-colors"\
+                                >\
+                                    <Icon name="ArrowLeft" size=\{24\} className="text-stone-600" />\
+                                </button>\
+                                <h2 className="text-2xl font-bold text-stone-800 flex items-center gap-2">\
+                                    <Icon name="FolderOpen" className="text-amber-600" /> \{currentOpenFolder\}\
+                                </h2>\
+                                <span className="text-sm bg-stone-100 px-2 py-1 rounded text-stone-500">\
+                                    \{folderBooks.length\} \uc0\u26412 \u26360 \
+                                </span>\
+                            </div>\
+\
+                            \{folderBooks.length === 0 ? (\
+                                <div className="flex flex-col items-center justify-center py-20 text-stone-400 border-2 border-dashed border-stone-200 rounded-xl">\
+                                    <Icon name="Book" size=\{48\} className="mb-2 opacity-50" />\
+                                    <p>\uc0\u36889 \u20491 \u36039 \u26009 \u22846 \u26159 \u31354 \u30340 </p>\
+                                </div>\
+                            ) : (\
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">\
+                                    \{books.filter(b => b.shelf === currentOpenFolder).map((book) => (\
+                                        <div \
+                                            key=\{book.id\}\
+                                            onClick=\{() => \{\
+                                                setSelectedBook(book);\
+                                                setEditNote(book.note);\
+                                                setEditRating(book.rating);\
+                                                setIsReadingMode(false);\
+                                            \}\}\
+                                            className="bg-white p-5 rounded-xl shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all cursor-pointer border border-stone-100 flex gap-4 group"\
+                                        >\
+                                            <div className="w-16 h-20 bg-amber-800 rounded-r shadow-md flex items-center justify-center shrink-0 group-hover:bg-amber-700 transition-colors">\
+                                                <Icon name="Book" className="text-white/80" size=\{24\} />\
+                                            </div>\
+                                            <div className="flex-1 overflow-hidden">\
+                                                <h3 className="font-bold text-stone-800 truncate mb-1 text-lg group-hover:text-amber-700">\
+                                                    \{book.title\}\
+                                                </h3>\
+                                                <div className="flex items-center gap-1 mb-2">\
+                                                    <StarRating rating=\{book.rating\} />\
+                                                </div>\
+                                                <p className="text-xs text-stone-400 line-clamp-2">\
+                                                    \{book.note || "\uc0\u26283 \u28961 \u31558 \u35352 ..."\}\
+                                                </p>\
+                                            </div>\
+                                        </div>\
+                                    ))\}\
+                                </div>\
+                            )\}\
+                        </div>\
+                    );\
+                \}\
+\
+                // Default: Show Folder Grid\
+                return (\
+                    <div className="animate-fade-in pb-20 px-4 max-w-6xl mx-auto">\
+                        <div className="flex justify-between items-center mb-8">\
+                            <h1 className="text-3xl font-bold text-amber-900 flex items-center gap-3">\
+                                <Icon name="Library" /> \uc0\u25105 \u30340 \u26360 \u27331 \
+                            </h1>\
+                            <div className="flex gap-2">\
+                                <button \
+                                    onClick=\{() => setCurrentView('home')\}\
+                                    className="px-4 py-2 text-stone-600 hover:bg-stone-100 rounded-lg transition-colors"\
+                                >\
+                                    \uc0\u22238 \u21040 \u39318 \u38913 \
+                                </button>\
+                                <button \
+                                    onClick=\{() => setShowAddShelfInput(!showAddShelfInput)\}\
+                                    className="bg-amber-600 text-white px-4 py-2 rounded-lg hover:bg-amber-700 shadow flex items-center gap-2"\
+                                >\
+                                    <Icon name="Plus" size=\{18\} /> \uc0\u26032 \u22686 \u36039 \u26009 \u22846 \
+                                </button>\
+                            </div>\
+                        </div>\
+\
+                        \{showAddShelfInput && (\
+                            <div className="bg-amber-50 p-4 rounded-xl flex gap-2 items-center animate-slide-down border border-amber-100 mb-6 max-w-md ml-auto">\
+                                <input \
+                                    type="text" \
+                                    value=\{newShelfName\}\
+                                    onChange=\{(e) => setNewShelfName(e.target.value)\}\
+                                    placeholder="\uc0\u36664 \u20837 \u36039 \u26009 \u22846 \u21517 \u31281 ..."\
+                                    className="flex-1 p-2 border border-amber-200 rounded-lg outline-none focus:border-amber-400"\
+                                />\
+                                <button onClick=\{handleAddShelf\} className="bg-amber-600 text-white px-4 py-2 rounded-lg hover:bg-amber-700">\
+                                    \uc0\u24314 \u31435 \
+                                </button>\
+                            </div>\
+                        )\}\
+\
+                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-6">\
+                            \{shelves.map((shelf) => \{\
+                                const count = books.filter(b => b.shelf === shelf).length;\
+                                const isDefault = shelf === '\uc0\u26410 \u20998 \u39006 ';\
+\
+                                return (\
+                                    <div \
+                                        key=\{shelf\}\
+                                        className="relative bg-amber-100/50 hover:bg-amber-100 p-6 rounded-2xl flex flex-col items-center justify-center gap-3 transition-all border border-amber-50 hover:scale-105 group text-center aspect-square"\
+                                    >\
+                                        <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity">\
+                                            <ShelfActions \
+                                                shelfName=\{shelf\} \
+                                                isDefault=\{isDefault\}\
+                                                onRename=\{(name) => \{\
+                                                    setShelfToRename(name);\
+                                                    setNewRenameValue(name);\
+                                                \}\}\
+                                                onDelete=\{handleDeleteShelf\}\
+                                            />\
+                                        </div>\
+\
+                                        <div \
+                                            onClick=\{() => setCurrentOpenFolder(shelf)\}\
+                                            className="flex flex-col items-center justify-center gap-3 cursor-pointer w-full h-full p-2"\
+                                        >\
+                                            <Icon name="Folder" size=\{56\} className="text-amber-400 fill-amber-400/20 group-hover:text-amber-500 transition-colors" fill="currentColor" />\
+                                            <div>\
+                                                <h3 className="font-bold text-stone-700 text-lg group-hover:text-amber-900">\{shelf\}</h3>\
+                                                <span className="text-xs text-stone-500 bg-white px-2 py-1 rounded-full shadow-sm mt-1 inline-block">\
+                                                    \{count\} \uc0\u38917 \u30446 \
+                                                </span>\
+                                            </div>\
+                                        </div>\
+                                    </div>\
+                                );\
+                            \})\}\
+                        </div>\
+                    </div>\
+                );\
+            \};\
+\
+            const AnalysisDisplay = () => (\
+                <div className="mt-8 space-y-6">\
+                    <div className="flex justify-center">\
+                        <button\
+                            onClick=\{handleAnalyzeContent\}\
+                            disabled=\{isAnalyzing\}\
+                            className="bg-indigo-600 text-white px-6 py-3 rounded-full hover:bg-indigo-700 transition-colors font-medium shadow-lg flex items-center gap-2 disabled:bg-indigo-400 disabled:cursor-not-allowed"\
+                        >\
+                            \{isAnalyzing ? (\
+                                <Icon name="Loader2" size=\{20\} className="animate-spin" />\
+                            ) : (\
+                                <Icon name="Zap" size=\{20\} />\
+                            )\}\
+                            \{isAnalyzing ? 'AI \uc0\u20998 \u26512 \u20013 ...' : '\u10024  \u19968 \u37749 \u20839 \u23481 \u20998 \u26512  (\u21462 \u21069 2000\u23383 )'\}\
+                        </button>\
+                    </div>\
+\
+                    \{analysisResult && (\
+                        <div className="bg-white rounded-xl p-6 shadow-xl border border-indigo-100 animate-fade-in space-y-6">\
+                            <div>\
+                                <h3 className="text-xl font-bold text-indigo-800 mb-2 flex items-center gap-2">\
+                                    <Icon name="FileText" size=\{20\} /> \uc0\u25688 \u35201 \
+                                </h3>\
+                                <p className="text-stone-700 leading-relaxed bg-indigo-50 p-4 rounded-lg">\
+                                    \{analysisResult.summary\}\
+                                </p>\
+                            </div>\
+                            \
+                            <div>\
+                                <h3 className="text-xl font-bold text-indigo-800 mb-2 flex items-center gap-2">\
+                                    <Icon name="Star" size=\{20\} className='fill-indigo-600 text-indigo-600' fill="currentColor" /> \uc0\u26680 \u24515 \u38364 \u37749 \u35422 \u24409 \
+                                </h3>\
+                                <div className="flex flex-wrap gap-2">\
+                                    \{analysisResult.keyTerms.map((term, index) => (\
+                                        <span key=\{index\} className="px-3 py-1 bg-indigo-100 text-indigo-700 rounded-full text-sm font-medium">\
+                                            \{term\}\
+                                        </span>\
+                                    ))\}\
+                                </div>\
+                            </div>\
+                        </div>\
+                    )\}\
+                </div>\
+            );\
+\
+            const ReaderModal = () => \{\
+                if (!selectedBook) return null;\
+\
+                // Theme Classes\
+                const themeBg = isReadingMode && isDarkMode ? 'bg-stone-900' : 'bg-white';\
+                const themeText = isReadingMode && isDarkMode ? 'text-stone-300' : 'text-stone-800';\
+                const themeBorder = isReadingMode && isDarkMode ? 'border-stone-700' : 'border-stone-200';\
+                const themeControl = isReadingMode && isDarkMode ? 'bg-stone-800 text-stone-300 hover:bg-stone-700' : 'bg-stone-100 text-stone-700 hover:bg-stone-200';\
+                const activeTabClass = "text-amber-800 border-b-2 border-amber-600 font-bold";\
+                const inactiveTabClass = "text-stone-500 hover:text-stone-700";\
+\
+                return (\
+                    <div className=\{`fixed inset-0 z-50 flex flex-col transition-colors duration-300 $\{themeBg\}`\}>\
+                        \
+                        \{/* Top Bar */\}\
+                        <div className=\{`flex justify-between items-center p-4 border-b $\{themeBorder\} shadow-sm shrink-0`\}>\
+                            <div className="flex items-center gap-4">\
+                                <button \
+                                    onClick=\{() => \{\
+                                        setSelectedBook(null);\
+                                        setIsReadingMode(false);\
+                                        if (audioRef.current) \{\
+                                            audioRef.current.pause();\
+                                            audioRef.current.src = '';\
+                                            audioRef.current = null;\
+                                            setAudioUrl(null);\
+                                            setIsPlaying(false);\
+                                        \}\
+                                    \}\}\
+                                    className=\{`p-2 rounded-full $\{themeControl\}`\}\
+                                >\
+                                    <Icon name="X" size=\{20\} />\
+                                </button>\
+                                <h2 className=\{`font-bold text-lg truncate max-w-[200px] md:max-w-md $\{themeText\}`\}>\
+                                    \{selectedBook.title\}\
+                                </h2>\
+                            </div>\
+\
+                            <div className="flex gap-2">\
+                                \{!isReadingMode ? (\
+                                    // Info/Analysis Mode Controls\
+                                    <div className="flex items-center gap-2">\
+                                        <button\
+                                            onClick=\{handleTextToSpeech\}\
+                                            disabled=\{isTtsLoading\}\
+                                            className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 flex items-center gap-2 shadow disabled:bg-red-400"\
+                                        >\
+                                            \{isTtsLoading ? (\
+                                                <Icon name="Loader2" size=\{18\} className="animate-spin" />\
+                                            ) : (\
+                                                isPlaying ? <Icon name="Pause" size=\{18\} /> : <Icon name="Volume2" size=\{18\} />\
+                                            )\}\
+                                            \{isTtsLoading ? '\uc0\u35486 \u38899 \u29983 \u25104 \u20013 ...' : (isPlaying ? '\u26283 \u20572 \u26391 \u35712 ' : '\u55357 \u56803 \u65039  \u26391 \u35712 \u20839 \u23481 ')\}\
+                                        </button>\
+                                        <button \
+                                            onClick=\{() => setIsReadingMode(true)\}\
+                                            className="bg-amber-600 text-white px-4 py-2 rounded-lg hover:bg-amber-700 flex items-center gap-2 shadow"\
+                                        >\
+                                            <Icon name="Book" size=\{18\} /> \uc0\u38283 \u22987 \u38321 \u35712 \
+                                        </button>\
+                                    </div>\
+                                ) : (\
+                                    // Reader Controls\
+                                    <div className="flex items-center gap-2">\
+                                        <button \
+                                            onClick=\{() => setFontSize(Math.max(12, fontSize - 2))\}\
+                                            className=\{`p-2 rounded-lg $\{themeControl\}`\}\
+                                            title="\uc0\u32302 \u23567 \u25991 \u23383 "\
+                                        >\
+                                            <span className="text-xs font-bold">A-</span>\
+                                        </button>\
+                                        <span className=\{`text-xs w-8 text-center $\{themeText\}`\}>\{fontSize\}</span>\
+                                        <button \
+                                            onClick=\{() => setFontSize(Math.min(32, fontSize + 2))\}\
+                                            className=\{`p-2 rounded-lg $\{themeControl\}`\}\
+                                            title="\uc0\u25918 \u22823 \u25991 \u23383 "\
+                                        >\
+                                            <span className="text-lg font-bold">A+</span>\
+                                        </button>\
+                                        <div className=\{`w-[1px] h-6 mx-1 $\{isDarkMode ? 'bg-stone-700' : 'bg-stone-300'\}`\}></div>\
+                                        <button \
+                                            onClick=\{() => setIsDarkMode(!isDarkMode)\}\
+                                            className=\{`p-2 rounded-lg $\{themeControl\}`\}\
+                                            title="\uc0\u20999 \u25563 \u22812 \u38291 \u27169 \u24335 "\
+                                        >\
+                                            \{isDarkMode ? <Icon name="Sun" size=\{20\} /> : <Icon name="Moon" size=\{20\} />\}\
+                                        </button>\
+                                        <div className=\{`w-[1px] h-6 mx-1 $\{isDarkMode ? 'bg-stone-700' : 'bg-stone-300'\}`\}></div>\
+                                        <button \
+                                            onClick=\{() => setIsReadingMode(false)\}\
+                                            className=\{`p-2 rounded-lg $\{themeControl\} flex items-center gap-1`\}\
+                                        >\
+                                            <Icon name="Minimize2" size=\{18\} />\
+                                            <span className="hidden sm:inline text-sm">\uc0\u36039 \u35338 </span>\
+                                        </button>\
+                                    </div>\
+                                )\}\
+                            </div>\
+                        </div>\
+\
+                        \{/* Content Area */\}\
+                        <div className="flex-1 overflow-hidden relative">\
+                            \{isReadingMode ? (\
+                                <div className="h-full overflow-y-auto">\
+                                    <div \
+                                        className=\{`max-w-3xl mx-auto px-6 py-12 min-h-full leading-loose tracking-wide whitespace-pre-wrap $\{themeText\}`\}\
+                                        style=\{\{ fontSize: `$\{fontSize\}px` \}\}\
+                                    >\
+                                        \{selectedBook.content\}\
+                                    </div>\
+                                </div>\
+                            ) : (\
+                                // Info / Analysis Mode\
+                                <div className="h-full overflow-y-auto bg-stone-50 p-4 md:p-8">\
+                                    <div className="max-w-4xl mx-auto bg-white rounded-2xl shadow p-6 md:p-8 space-y-6">\
+                                        <div className="flex justify-between items-start">\
+                                            <div>\
+                                                <div className="text-sm text-stone-500 mb-1">\uc0\u23384 \u25918 \u26044 : \{selectedBook.shelf\}</div>\
+                                                <h1 className="text-2xl font-bold text-stone-800">\{selectedBook.title\}</h1>\
+                                                <div className="text-xs text-stone-400 mt-1">\uc0\u21152 \u20837 \u26085 \u26399 : \{selectedBook.addedDate\}</div>\
+                                            </div>\
+                                            <button \
+                                                onClick=\{() => handleDeleteBook(selectedBook.id)\}\
+                                                className="text-red-400 hover:text-red-600 p-2 hover:bg-red-50 rounded-lg"\
+                                            >\
+                                                <Icon name="Trash2" size=\{20\} />\
+                                            </button>\
+                                        </div>\
+                                        \
+                                        \{/* Tab Navigation */\}\
+                                        <div className="border-b border-stone-200">\
+                                            <div className="flex -mb-px space-x-8 text-lg">\
+                                                <button\
+                                                    onClick=\{() => setActiveTab('info')\}\
+                                                    className=\{`py-2 px-1 transition-colors $\{activeTab === 'info' ? activeTabClass : inactiveTabClass\}`\}\
+                                                >\
+                                                    \uc0\u31558 \u35352 \u33287 \u35413 \u20998 \
+                                                </button>\
+                                                <button\
+                                                    onClick=\{() => setActiveTab('analysis')\}\
+                                                    className=\{`py-2 px-1 transition-colors flex items-center gap-1 $\{activeTab === 'analysis' ? activeTabClass : inactiveTabClass\}`\}\
+                                                >\
+                                                    <Icon name="Zap" size=\{18\} className=\{activeTab === 'analysis' ? 'text-amber-600' : 'text-stone-500'\}/>\
+                                                    AI \uc0\u20998 \u26512 \
+                                                </button>\
+                                            </div>\
+                                        </div>\
+\
+                                        \{/* Tab Content */\}\
+                                        \{activeTab === 'info' && (\
+                                            <div className="space-y-6">\
+                                                <div className="p-4 bg-amber-50 rounded-xl flex items-center justify-between">\
+                                                    <span className="font-bold text-amber-900">\uc0\u21916 \u24859 \u31243 \u24230 </span>\
+                                                    <StarRating rating=\{editRating\} setRating=\{setEditRating\} interactive=\{true\} />\
+                                                </div>\
+                    \
+                                                <div>\
+                                                    <label className="font-bold text-stone-700 mb-2 block flex items-center gap-2">\
+                                                        <Icon name="FileText" size=\{18\} /> \uc0\u31558 \u35352 \u33287 \u24515 \u24471 \
+                                                    </label>\
+                                                    <textarea \
+                                                        value=\{editNote\}\
+                                                        onChange=\{(e) => setEditNote(e.target.value)\}\
+                                                        className="w-full h-40 p-4 border border-stone-200 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none resize-none"\
+                                                        placeholder="\uc0\u23531 \u19979 \u24744 \u30340 \u24819 \u27861 ..."\
+                                                    />\
+                                                </div>\
+                    \
+                                                <div className="flex justify-end pt-4 border-t border-stone-100">\
+                                                    <button \
+                                                        onClick=\{handleSaveBookDetails\}\
+                                                        disabled=\{isLoading\}\
+                                                        className="bg-stone-800 text-white px-6 py-2 rounded-lg hover:bg-stone-900 flex items-center gap-2 disabled:opacity-50"\
+                                                    >\
+                                                        \{isLoading ? <Icon name="Loader2" size=\{18\} className="animate-spin" /> : <Icon name="Save" size=\{18\}/>\}\
+                                                        \uc0\u20786 \u23384 \u20006 \u21516 \u27493 \
+                                                    </button>\
+                                                </div>\
+                                            </div>\
+                                        )\}\
+                                        \
+                                        \{activeTab === 'analysis' && <AnalysisDisplay />\}\
+\
+                                    </div>\
+                                </div>\
+                            )\}\
+                        </div>\
+                    </div>\
+                );\
+            \};\
+\
+            return (\
+                <div className="min-h-screen">\
+                    <div className="bg-white/80 backdrop-blur-md border-b border-stone-200 sticky top-0 z-30">\
+                        <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">\
+                            <div \
+                                onClick=\{() => \{\
+                                    setCurrentView('home');\
+                                    setCurrentOpenFolder(null);\
+                                \}\}\
+                                className="font-bold text-xl text-amber-900 flex items-center gap-2 cursor-pointer hover:opacity-80 transition-opacity"\
+                            >\
+                                <Icon name="Book" className="text-amber-700" /> \uc0\u23567 \u26360 \u27331 \
+                            </div>\
+                        </div>\
+                    </div>\
+\
+                    <main className="py-8">\
+                        \{currentView === 'home' ? <HomeView /> : <BookshelfView />\}\
+                    </main>\
+\
+                    <ReaderModal />\
+                    <RenameModal />\
+                </div>\
+            );\
+        \}\
+\
+        // --- Render the App ---\
+        window.onload = function() \{\
+             const root = ReactDOM.createRoot(document.getElementById('root'));\
+             root.render(<App />);\
+        \};\
+    </script>\
+</body>\
+</html>}
